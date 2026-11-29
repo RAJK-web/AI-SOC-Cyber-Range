@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Sensitive Local Configuration (Use config/settings.example.json as template)
+config/settings.json
+.env
+
+# Runtime Temp, Logs, Reports & Backups
+temp/
+logs/
+reports/archive/
+reports/metro_reports/
+*.zip
+*.log
+*.flag
+*.bat.tmp
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

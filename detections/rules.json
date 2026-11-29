@@ -1,0 +1,58 @@
+{
+  "rules": [
+    {
+      "rule_id": "SOC-DET-001",
+      "name": "Multiple Failed Logons (Brute Force / Password Spray)",
+      "severity": "High",
+      "mitre_technique": "T1110.003",
+      "spl": "index=windows EventCode=4625 | stats count as failures, values(user) as targeted_users by src_ip | where failures >= 4",
+      "threshold": 4,
+      "description": "Detects 4 or more failed logons from the same source IP within the time window."
+    },
+    {
+      "rule_id": "SOC-DET-002",
+      "name": "Suspicious Living-off-the-Land Binary (LOLBin) Execution",
+      "severity": "Medium",
+      "mitre_technique": "T1105",
+      "spl": "index=windows (EventCode=4688 OR (sourcetype=*Sysmon* EventCode=1)) (CommandLine=\"*certutil*\" OR CommandLine=\"*bitsadmin*\") | table _time, EventCode, Image, CommandLine, User",
+      "threshold": 1,
+      "description": "Detects execution of certutil or bitsadmin commonly abused for file download or payload hashing."
+    },
+    {
+      "rule_id": "SOC-DET-003",
+      "name": "Obfuscated Encoded PowerShell Command Execution",
+      "severity": "High",
+      "mitre_technique": "T1059.001",
+      "spl": "index=windows sourcetype=*Sysmon* EventCode=1 (CommandLine=\"*-EncodedCommand*\" OR CommandLine=\"*-enc*\") | table _time, Image, CommandLine, ParentImage, User",
+      "threshold": 1,
+      "description": "Detects PowerShell processes launched with Base64 encoded script flags."
+    },
+    {
+      "rule_id": "SOC-DET-004",
+      "name": "Executable or Script Dropped in Temporary Directory",
+      "severity": "Medium",
+      "mitre_technique": "T1105",
+      "spl": "index=windows sourcetype=*Sysmon* EventCode=11 TargetFilename=\"*temp*\" (TargetFilename=\"*.bat\" OR TargetFilename=\"*.exe\" OR TargetFilename=\"*.ps1\") | table _time, TargetFilename, Image",
+      "threshold": 1,
+      "description": "Detects creation of executable files (.bat, .exe, .ps1) within Temp directories."
+    },
+    {
+      "rule_id": "SOC-DET-005",
+      "name": "Local Administrators Security Group Enumeration",
+      "severity": "Low",
+      "mitre_technique": "T1069.001",
+      "spl": "index=windows (EventCode=4799 OR (EventCode=4688 CommandLine=\"*localgroup*\")) | table _time, EventCode, TargetUserName, CallerProcessName, CommandLine",
+      "threshold": 1,
+      "description": "Detects discovery queries directed at the local Administrators security group."
+    },
+    {
+      "rule_id": "SOC-DET-006",
+      "name": "Security Audit Log Cleared",
+      "severity": "Critical",
+      "mitre_technique": "T1070.001",
+      "spl": "index=windows EventCode=1102 | table _time, EventCode, SubjectUserName, ComputerName",
+      "threshold": 1,
+      "description": "Detects intentional clearing of the Windows Security event log."
+    }
+  ]
+}
