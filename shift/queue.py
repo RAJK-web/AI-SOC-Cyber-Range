@@ -1070,14 +1070,83 @@ class ShiftQueue:
         ticket["analyst_evidence"] = evidence
         self.save()
 
-        # Grade this investigation
-        correct_verdict = (verdict.lower().strip() == ticket["ground_truth_classification"].lower().strip())
+        # Detailed evaluation: What was right & what was wrong
+        what_right = []
+        what_wrong = []
+        case_score = 0
+
+        # 1. Classification Verdict (40 pts)
+        expected_verdict = ticket["ground_truth_classification"]
+        correct_verdict = (verdict.lower().strip() == expected_verdict.lower().strip())
+        if correct_verdict:
+            case_score += 40
+            what_right.append(f"Classification Verdict: Correctly identified as '{verdict}'.")
+        else:
+            what_wrong.append(f"Classification Verdict: You selected '{verdict}', but the correct classification is '{expected_verdict}'.")
+
+        # 2. Incident Disposition / Action (20 pts)
+        rec_action = ticket.get("recommended_action", "")
+        act_l = action.lower()
+        gt_l = expected_verdict.lower()
+        action_ok = False
+        if "true positive" == gt_l and ("escalat" in act_l or "isolat" in act_l or "reset" in act_l or "block" in act_l):
+            action_ok = True
+        elif "benign" in gt_l and "benign" in act_l:
+            action_ok = True
+        elif "false positive" in gt_l and ("false" in act_l or "close" in act_l):
+            action_ok = True
+        elif rec_action and "benign" not in gt_l and any(w in act_l for w in rec_action.lower().split() if len(w) > 4):
+            action_ok = True
+
+        if action_ok:
+            case_score += 20
+            what_right.append(f"Incident Disposition: Appropriate action taken ('{action}').")
+        else:
+            what_wrong.append(f"Incident Disposition: '{action}' is not optimal for '{expected_verdict}'. Recommended: {rec_action or 'Match disposition to verdict'}.")
+
+        # 3. EventCode Evidence (15 pts)
+        expected_ids = [str(e) for e in (ticket.get("event_ids", []) + ticket.get("sysmon_ids", []))]
+        entered_ec = (evidence.get("event_code") or "").strip()
+        if not expected_ids:
+            if entered_ec:
+                case_score += 15
+                what_right.append(f"EventCode Evidence: Recorded EventCode '{entered_ec}'.")
+            else:
+                what_wrong.append("EventCode Evidence: No EventCode was entered in the evidence field.")
+        else:
+            if any(eid in entered_ec for eid in expected_ids):
+                case_score += 15
+                what_right.append(f"EventCode Evidence: Correctly identified EventCode '{entered_ec}' (Expected: {', '.join(expected_ids)}).")
+            else:
+                what_wrong.append(f"EventCode Evidence: Expected EventCode {', '.join(expected_ids)}, but you entered '{entered_ec or 'Empty'}'.")
+
+        # 4. Process / User / Artifact Evidence (15 pts)
+        entered_art = (evidence.get("process_or_user") or "").strip()
+        if len(entered_art) >= 2:
+            case_score += 15
+            what_right.append(f"Artifact Evidence: Documented target process/user/IP ('{entered_art}').")
+        else:
+            what_wrong.append(f"Artifact Evidence: Left empty. Always extract key user ('{ticket.get('user', 'N/A')}'), host ('{ticket.get('host', 'N/A')}'), or process name from Splunk.")
+
+        # 5. Analyst Case Notes Quality (10 pts)
+        clean_notes = (notes or "").strip()
+        if len(clean_notes) >= 15:
+            case_score += 10
+            what_right.append(f"Documentation Quality: Provided clear investigation notes ({len(clean_notes)} chars).")
+        else:
+            what_wrong.append("Documentation Quality: Triage notes are missing or too short (< 15 chars). Always summarize what you observed in Splunk.")
+
         return {
             "ticket_id": ticket_id,
             "status": "recorded",
+            "case_score": case_score,
             "correct_classification": correct_verdict,
             "analyst_verdict": verdict,
-            "ground_truth": ticket["ground_truth_classification"],
+            "ground_truth": expected_verdict,
+            "recommended_action": rec_action,
             "difficulty_level": ticket.get("difficulty_level", "Beginner"),
-            "feedback": "Correct classification!" if correct_verdict else f"Incorrect verdict. Ground truth: {ticket['ground_truth_classification']}"
+            "what_was_right": what_right,
+            "what_was_wrong": what_wrong,
+            "tutor_debrief": ticket.get("tutor_explanation", ""),
+            "feedback": "Correct classification!" if correct_verdict else f"Incorrect verdict. Ground truth: {expected_verdict}"
         }

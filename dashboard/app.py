@@ -973,6 +973,25 @@ def index():
     </div>
   </div>
 
+  <!-- 5. TRIAGE EVALUATION FEEDBACK MODAL (WHAT WAS RIGHT / WRONG) -->
+  <div class="modal-overlay" id="evalModal">
+    <div class="modal-box" style="max-width:780px; height:auto; max-height:85vh; border-color:var(--cyan);">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-family:'Orbitron', sans-serif; font-size:1rem; color:var(--cyan); font-weight:900;" id="evalModalHeader">📊 TRIAGE EVALUATION REPORT</span>
+          <span class="badge" id="evalScoreBadge" style="font-size:0.8rem; padding:4px 10px;">-- / 100</span>
+        </div>
+        <button class="close-btn" style="padding:4px 10px; font-size:0.85rem;" onclick="closeEvalModal()">✕ Close</button>
+      </div>
+      <div style="padding:18px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;" id="evalModalBody">
+        <!-- Rendered dynamically -->
+      </div>
+      <div style="padding:12px 18px; border-top:1px solid #1e293b; background:#060913; display:flex; justify-content:flex-end;">
+        <button class="cyber-btn" onclick="closeEvalModal()">✔ Acknowledge & Continue Shift</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let activeTicketId = null;
     let currentDifficultyFilter = 'All';
@@ -1266,13 +1285,64 @@ def index():
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      alert(`Triage Evaluation:\n${data.feedback}`);
+      showEvalModal(data);
       document.getElementById('investigationForm').style.display = 'none';
       document.getElementById('splTutorPanel').style.display = 'none';
+      document.getElementById('vEventCode').value = '';
+      document.getElementById('vProcessUser').value = '';
+      document.getElementById('vNotes').value = '';
       document.getElementById('curTitle').innerText = '// SELECT AN INCIDENT FROM THE QUEUE TO COMMENCE TRIAGE';
       document.getElementById('curDesc').innerText = '';
       loadStatus();
       loadTickets();
+    }
+
+    function showEvalModal(data) {
+      const score = data.case_score !== undefined ? data.case_score : (data.correct_classification ? 100 : 0);
+      const badge = document.getElementById('evalScoreBadge');
+      badge.innerText = `SCORE: ${score} / 100`;
+      badge.className = 'badge ' + (score >= 70 ? 'badge-closed' : 'badge-esc');
+
+      const rightList = (data.what_was_right || []).map(item => `<li style="color:#4ade80; margin-bottom:5px;">✔ ${item}</li>`).join('');
+      const wrongList = (data.what_was_wrong || []).map(item => `<li style="color:#f87171; margin-bottom:5px;">✘ ${item}</li>`).join('');
+
+      document.getElementById('evalModalBody').innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#060913; border:1px solid #1e293b; padding:10px 12px; border-radius:4px;">
+          <div>
+            <div style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Your Verdict</div>
+            <div style="font-size:0.85rem; font-weight:700; color:${data.correct_classification ? 'var(--matrix)' : 'var(--crimson)'};">${data.analyst_verdict || '-'}</div>
+          </div>
+          <div>
+            <div style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Actual Ground Truth</div>
+            <div style="font-size:0.85rem; font-weight:700; color:var(--cyan);">${data.ground_truth || '-'}</div>
+          </div>
+        </div>
+
+        <div style="background:#04150f; border:1px solid #065f46; border-left:3px solid var(--matrix); border-radius:4px; padding:10px 14px;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--matrix); margin-bottom:6px;">🟢 WHAT YOU DID RIGHT (बरोबर केलेले मुद्दे):</div>
+          <ul style="margin:0; padding-left:18px; font-size:0.75rem; line-height:1.4;">
+            ${rightList || '<li style="color:#94a3b8;">No criteria matched on this submission.</li>'}
+          </ul>
+        </div>
+
+        <div style="background:#1c0609; border:1px solid #7f1d1d; border-left:3px solid var(--crimson); border-radius:4px; padding:10px 14px;">
+          <div style="font-size:0.78rem; font-weight:700; color:#f87171; margin-bottom:6px;">🔴 WHAT YOU DID WRONG / MISSED (चुकीचे किंवा राहिलेले मुद्दे):</div>
+          <ul style="margin:0; padding-left:18px; font-size:0.75rem; line-height:1.4;">
+            ${wrongList || '<li style="color:#4ade80;">🎉 Flawless investigation! Nothing missed!</li>'}
+          </ul>
+        </div>
+
+        <div style="background:#050a14; border:1px solid #1e3a5f; border-left:3px solid #38bdf8; border-radius:4px; padding:10px 14px;">
+          <div style="font-size:0.75rem; font-weight:700; color:#38bdf8; margin-bottom:4px;">🎓 SOC MENTOR DEBRIEF & RECOMMENDED ACTION:</div>
+          <div style="font-size:0.73rem; color:#cbd5e1; margin-bottom:4px;"><b>Recommended Action:</b> ${data.recommended_action || 'Follow standard Tier 1 escalation playbook.'}</div>
+          <div style="font-size:0.73rem; color:#94a3b8;">${data.tutor_debrief || ''}</div>
+        </div>
+      `;
+      document.getElementById('evalModal').style.display = 'flex';
+    }
+
+    function closeEvalModal() {
+      document.getElementById('evalModal').style.display = 'none';
     }
 
     async function runSearch() {
