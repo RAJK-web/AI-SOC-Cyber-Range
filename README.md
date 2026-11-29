@@ -50,6 +50,22 @@ Most cybersecurity labs rely on static, pre-recorded log files. This platform ge
 
 ---
 
+## 📸 Screenshots
+
+### 1. Cyber Hacker HUD — 3-Pane SOC Analyst Workbench
+![Cyber Hacker HUD Dashboard](docs/screenshots/01_cyber_hud_dashboard.png)
+
+### 2. In-Workbench SPL Learning Tutor & Live Splunk Query Results
+![SPL Learning Tutor and Splunk Search](docs/screenshots/02_spl_tutor_and_search.png)
+
+### 3. Dedicated SOC Learning Mode (30 Progressive Scenarios)
+![SOC Learning Mode](docs/screenshots/03_learning_mode.png)
+
+### 4. Transit Infrastructure SOC Monitor (Mumbai Metro Operations View)
+![Mumbai Metro Transit SOC](docs/screenshots/04_mumbai_metro_soc.png)
+
+---
+
 ## ✨ Key Features
 
 ### 1. 🎓 Beginner-to-Advanced SOC Learning Mode (30 Scenarios)
