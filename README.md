@@ -61,9 +61,6 @@ Most cybersecurity labs rely on static, pre-recorded log files. This platform ge
 ### 3. Dedicated SOC Learning Mode (30 Progressive Scenarios)
 ![SOC Learning Mode](docs/screenshots/03_learning_mode.png)
 
-### 4. Transit Infrastructure SOC Monitor (Mumbai Metro Operations View)
-![Mumbai Metro Transit SOC](docs/screenshots/04_mumbai_metro_soc.png)
-
 ---
 
 ## ✨ Key Features
